@@ -23,7 +23,7 @@ DeepSeek Harness 插件：在 Web UI 侧栏底部展示 API 用量、费用估�
 dsh plugin --profile <profile> add dsh-usage-cost
 ```
 
-或在 Harness 的插件管理界面里安装。要求 Node.js ≥ 22、DSH `>=0.2.0 <0.3.0`。
+或在 Harness 的插件管理界面里安装。要求 Node.js ≥ 22、DSH `^0.4.0-rc.1`。
 
 npm 包发布前，可以从 GitHub Release 的 tarball 或直接从 Git 安装：
 

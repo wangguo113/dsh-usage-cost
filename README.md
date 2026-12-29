@@ -23,7 +23,7 @@ A DeepSeek Harness plugin that shows API usage, estimated cost, the live peak/of
 dsh plugin --profile <profile> add dsh-usage-cost
 ```
 
-or install it from the Harness plugin manager. Requires Node.js ≥ 22 and DSH `>=0.2.0 <0.3.0`.
+or install it from the Harness plugin manager. Requires Node.js ≥ 22 and DSH `^0.4.0-rc.1`.
 
 Until the npm package is published, install from a GitHub release tarball or straight from Git:
 

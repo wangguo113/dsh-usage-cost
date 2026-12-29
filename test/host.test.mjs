@@ -9,6 +9,7 @@ const home = mkdtempSync(join(tmpdir(), 'dsh-usage-test-'))
 process.env.DSH_HOME = home
 
 const { apply } = await import('../index.js')
+const { isPeak } = await import('../core.js')
 
 function fakeRes() {
   const out = { status: 0, headers: {}, body: '' }
@@ -35,7 +36,7 @@ function frame(events, initialInherited = 1) {
   }
 }
 
-function mount({ records, events, inherited = 1, connection } = {}) {
+function mount({ records, events, inherited = 1 } = {}) {
   const routes = []
   const disposers = []
   const services = {
@@ -48,7 +49,6 @@ function mount({ records, events, inherited = 1, connection } = {}) {
       },
     },
   }
-  if (connection) services.connection = connection
   const ctx = {
     effect(callback) {
       const dispose = callback()
@@ -67,8 +67,9 @@ function mount({ records, events, inherited = 1, connection } = {}) {
   }
   apply(ctx, { passIntervalMs: 60000 })
   assert.equal(routes.length, 1)
-  const handler = routes[0].handler
-  return { handler, disposers }
+  const route = routes[0]
+  const handler = route.handler
+  return { handler, route, disposers }
 }
 
 async function readSnapshot(handler, url = '/api-dsh-usage/snapshot?locale=zh') {
@@ -127,8 +128,9 @@ test('serves folded usage, cost, and billing window over the snapshot route', as
   assert.equal(payload.buckets.total.total, 3_000_400)
   // flash peak 1M input + 1M output = 1.5, pro off-peak 1M input = 0.66
   assert.ok(Math.abs(payload.cost.total - 2.16) < 1e-9, `cost.total=${payload.cost.total}`)
-  assert.equal(payload.billing.peak, false)
+  assert.equal(payload.billing.peak, isPeak(payload.generatedAt))
   assert.equal(typeof payload.billing.nextChangeAt, 'number')
+  assert.ok(payload.billing.nextChangeAt > payload.generatedAt)
   assert.ok(payload.models.some((row) => row.model === 'deepseek-v4-pro' && row.cost === 0.66))
   const ollama = payload.models.find((row) => row.model === 'qwen3:8b-nothink-16k')
   assert.equal(ollama.provider, 'ollama')
@@ -142,11 +144,11 @@ test('serves folded usage, cost, and billing window over the snapshot route', as
   assert.equal(cache.sessions['session-test'].count, 4)
 })
 
-test('rejects requests refused by the connection service', async () => {
-  const { handler } = mount({ events, connection: { requestRejection: () => 401 } })
-  const { res, payload } = await readSnapshot(handler)
-  assert.equal(res.out.status, 401)
-  assert.equal(payload.error, 'unauthorized')
+test('registers the snapshot route as auth-required', async () => {
+  const { route } = mount({ events })
+  assert.equal(route.auth, 'required')
+  assert.equal(route.kind, 'exact')
+  assert.equal(route.path, '/api-dsh-usage/snapshot')
 })
 
 test('rejects unsupported methods and unknown paths', async () => {

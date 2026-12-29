@@ -406,16 +406,6 @@ export function apply(ctx, pluginConfig) {
     return state.balance.value || { available: false, signedIn: false, pending: true }
   }
 
-  function rejectRequest(req) {
-    const connection = ctx.get('connection')
-    if (!connection || typeof connection.requestRejection !== 'function') return undefined
-    try {
-      return connection.requestRejection({ headers: req.headers })
-    } catch {
-      return undefined
-    }
-  }
-
   function respond(res, status, body) {
     const payload = JSON.stringify(body)
     res.writeHead(status, {
@@ -430,8 +420,6 @@ export function apply(ctx, pluginConfig) {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       return respond(res, 405, { ok: false, error: 'method-not-allowed' })
     }
-    const rejection = rejectRequest(req)
-    if (rejection) return respond(res, rejection, { ok: false, error: 'unauthorized' })
     let url
     try {
       url = new URL(req.url || '/', 'http://127.0.0.1')
@@ -451,7 +439,7 @@ export function apply(ctx, pluginConfig) {
   }
 
   ctx.effect(
-    () => ctx.webServer.register({ kind: 'exact', path: ROUTE_PATH, handler: handleSnapshot }),
+    () => ctx.webServer.register({ kind: 'exact', path: ROUTE_PATH, handler: handleSnapshot, auth: 'required' }),
     'usage: snapshot route',
   )
 }
